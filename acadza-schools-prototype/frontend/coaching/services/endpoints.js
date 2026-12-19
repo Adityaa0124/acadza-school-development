@@ -1,0 +1,76 @@
+import { apiFetch, apiBlob, downloadFile, API_URL } from './api';
+const form = (field, file) => { const fd = new FormData(); fd.append(field, file); return fd; };
+
+export const api = {
+  // auth
+  login: (username, password) => apiFetch('/auth/login', { method: 'POST', body: { username, password } }),
+  me: async () => (await apiFetch('/auth/me', { authRedirect: true })).user,
+  changePassword: (currentPassword, newPassword) => apiFetch('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } }),
+  // settings
+  publicSettings: () => apiFetch('/settings/public'),
+  logoUrl: (bust = '') => `${API_URL}/settings/logo${bust ? `?v=${bust}` : ''}`,
+  updateSettings: (coachingName) => apiFetch('/settings', { method: 'PUT', body: { coachingName } }),
+  uploadLogo: (file) => apiFetch('/settings/logo', { method: 'POST', body: form('logo', file) }),
+  // users
+  listUsers: (query) => apiFetch('/users', { query }),
+  createUser: (body) => apiFetch('/users', { method: 'POST', body }),
+  updateUser: (id, body) => apiFetch(`/users/${id}`, { method: 'PATCH', body }),
+  resetPassword: (id, newPassword) => apiFetch(`/users/${id}/reset-password`, { method: 'POST', body: { newPassword } }),
+  // centres and batches
+  listCentres: () => apiFetch('/centres'),
+  createCentre: (body) => apiFetch('/centres', { method: 'POST', body }),
+  updateCentre: (id, body) => apiFetch(`/centres/${id}`, { method: 'PATCH', body }),
+  listBatches: (query) => apiFetch('/batches', { query }),
+  getBatch: (id) => apiFetch(`/batches/${id}`),
+  createBatch: (body) => apiFetch('/batches', { method: 'POST', body }),
+  updateBatch: (id, body) => apiFetch(`/batches/${id}`, { method: 'PATCH', body }),
+  deleteBatch: (id) => apiFetch(`/batches/${id}`, { method: 'DELETE' }),
+  // students
+  listStudents: (query) => apiFetch('/students', { query }),
+  phoneCheck: (phone) => apiFetch('/students/phone-check', { query: { phone } }),
+  registerStudent: (body) => apiFetch('/students', { method: 'POST', body }),
+  getStudent: (id) => apiFetch(`/students/${id}`),
+  updateStudent: (id, body) => apiFetch(`/students/${id}`, { method: 'PATCH', body }),
+  studentPhoto: (id) => apiBlob(`/students/${id}/photo`),
+  uploadPhoto: (id, file) => apiFetch(`/students/${id}/photo`, { method: 'POST', body: form('photo', file) }),
+  createEnrolment: (studentId, body) => apiFetch(`/students/${studentId}/enrolments`, { method: 'POST', body }),
+  restartAdmission: (studentId, body) => apiFetch(`/students/${studentId}/enrolments/restart-admission`, { method: 'POST', body }),
+  changeBatch: (studentId, batchId, reason) => apiFetch(`/students/${studentId}/change-batch`, { method: 'POST', body: { batchId, reason } }),
+  // fees, discounts, payments, form
+  getFee: async (feeId) => (await apiFetch(`/fees/${feeId}`)).enrolment,
+  updateInstalments: (feeId, instalments) => apiFetch(`/fees/${feeId}/instalments`, { method: 'PUT', body: { instalments } }),
+  setDiscount: (feeId, amount, reason) => apiFetch(`/fees/${feeId}/discount`, { method: 'POST', body: { amount, reason } }),
+  approveDiscount: (feeId) => apiFetch(`/fees/${feeId}/discount/approve`, { method: 'POST' }),
+  rejectDiscount: (feeId) => apiFetch(`/fees/${feeId}/discount/reject`, { method: 'POST' }),
+  discountRequests: () => apiFetch('/fees/discount-requests'),
+  listPayments: (feeId) => apiFetch(`/fees/${feeId}/payments`),
+  recordPayment: (feeId, body) => apiFetch(`/fees/${feeId}/payments`, { method: 'POST', body }),
+  downloadAdmissionForm: (feeId) => downloadFile(`/fees/${feeId}/admission-form`),
+  // reports
+  getTargets: (month) => apiFetch('/targets', { query: { month } }),
+  saveTargets: (month, targets) => apiFetch('/targets', { method: 'PUT', body: { month, targets } }),
+  getDashboard: (query) => apiFetch('/dashboard', { query }),
+  listDues: (query) => apiFetch('/dues', { query }),
+  // Part 2: teaching
+  teachingBatches: (query) => apiFetch('/teaching/batches', { query }),
+  teachingBatch: (batchId, date) => apiFetch(`/teaching/batches/${batchId}`, { query: { date } }),
+  getAttendance: (batchId, date) => apiFetch('/attendance', { query: { batchId, date } }),
+  saveAttendance: (body) => apiFetch('/attendance', { method: 'PUT', body }),
+  attendanceSessions: (batchId, from, to) => apiFetch('/attendance/sessions', { query: { batchId, from, to } }),
+  studentAttendance: (studentId, academicYear) => apiFetch(`/students/${studentId}/attendance`, { query: { academicYear } }),
+  listSyllabus: (batchId, from, to) => apiFetch('/syllabus', { query: { batchId, from, to } }),
+  saveSyllabus: (body) => apiFetch('/syllabus', { method: 'PUT', body }),
+  listTests: (batchId, from, to) => apiFetch('/tests', { query: { batchId, from, to } }),
+  getTest: (id) => apiFetch(`/tests/${id}`),
+  createTest: (body) => apiFetch('/tests', { method: 'POST', body }),
+  updateTest: (id, body) => apiFetch(`/tests/${id}`, { method: 'PUT', body }),
+  deleteTest: (id) => apiFetch(`/tests/${id}`, { method: 'DELETE' }),
+  getRemarks: (batchId, month) => apiFetch('/remarks', { query: { batchId, month } }),
+  saveRemarks: (body) => apiFetch('/remarks', { method: 'PUT', body }),
+  // Part 2: parent updates and report cards
+  weeklyUpdates: (batchId, weekStart) => apiFetch('/parent-updates/weekly', { query: { batchId, weekStart } }),
+  logMessage: (body) => apiFetch('/message-logs', { method: 'POST', body }),
+  listReportCards: (batchId, month) => apiFetch('/report-cards', { query: { batchId, month } }),
+  getReportCard: (studentId, month) => apiFetch(`/report-cards/${studentId}`, { query: { month } }),
+  downloadReportCard: (studentId, month) => downloadFile(`/report-cards/${studentId}/pdf?month=${encodeURIComponent(month)}`),
+};
