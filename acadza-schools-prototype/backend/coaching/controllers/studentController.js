@@ -1,0 +1,12 @@
+const service = require('../services/studentService');
+const { findImage } = require('../services/fileService');
+const { HttpError } = require('../utils/httpError');
+const { ok, sendImageFile } = require('../utils/respond');
+const register = async (req, res) => ok(res, await service.registerStudent(req.user, req.valid.body), 201);
+const list = async (req, res) => ok(res, await service.listStudents(req.user, req.valid.query));
+const phoneCheck = async (req, res) => ok(res, await service.phoneCheck(req.user, req.valid.query.phone));
+const get = async (req, res) => ok(res, await service.getStudentProfile(req.user, req.valid.params.id));
+const update = async (req, res) => ok(res, await service.updateStudent(req.user, req.valid.params.id, req.valid.body));
+const setPhoto = async (req, res) => { if (!req.file) throw new HttpError(400, 'VALIDATION_ERROR', 'Choose an image file'); return ok(res, await service.setPhoto(req.user, req.valid.params.id, req.file.buffer)); };
+const getPhoto = async (req, res) => sendImageFile(res, await findImage('photo', (await service.getPhotoFile(req.user, req.valid.params.id)).fileName));
+module.exports = { register, list, phoneCheck, get, update, setPhoto, getPhoto };

@@ -1,0 +1,18 @@
+module.exports = {
+  Setting: require('./Setting'),
+  Centre: require('./Centre'),
+  User: require('./User'),
+  LoginTrack: require('./LoginTrack'),
+  Batch: require('./Batch'),
+  Student: require('./Student'),
+  Fee: require('./Fee'),
+  Payment: require('./Payment'),
+  Target: require('./Target'),
+  Counter: require('./Counter'),
+  AttendanceSession: require('./AttendanceSession'),
+  SyllabusEntry: require('./SyllabusEntry'),
+  Test: require('./Test'),
+  MonthlyRemark: require('./MonthlyRemark'),
+  MessageLog: require('./MessageLog'),
+  USER_PUBLIC_PROJECTION: '-password -tokenVersion -__v',
+};

@@ -1,0 +1,20 @@
+const crypto = require('node:crypto');
+const request = require('supertest');
+const { createApp } = require('../../../coaching/app');
+const { connectTestDb, clearDb, closeTestDb } = require('../helpers/db');
+const { makeCentre, makeBatch, makeStudentWithFee, makeStaff, makeOwner, makePayment, makeSettings } = require('../helpers/factories');
+const { authHeader } = require('../helpers/auth');
+const { Fee, Payment } = require('../../../coaching/models');
+const clock = require('../../../coaching/utils/clock');
+let app;
+beforeAll(async () => { await connectTestDb(); app = createApp(); });
+beforeEach(async () => { jest.spyOn(clock, 'now').mockReturnValue(new Date('2026-12-17T06:30:00.000Z')); await makeSettings(); });
+afterEach(async () => { jest.restoreAllMocks(); await clearDb(); });
+afterAll(async () => { await closeTestDb(); });
+async function setup() { const centre = await makeCentre(); const batch = await makeBatch(centre); const { fee } = await makeStudentWithFee(batch); const staff = await makeStaff(centre); const owner = await makeOwner(); return { fee, staff, owner, url: `/api/v1/fees/${fee.id}` }; }
+const body = (amount) => ({ amount, paidOn: '2026-12-17', method: 'cash', requestId: crypto.randomUUID() });
+const pay = (s, b) => request(app).post(`${s.url}/payments`).set(authHeader(s.staff)).send(b);
+test('concurrent overpayment', async () => { const s = await setup(); const r = await Promise.all([pay(s, body(70000)), pay(s, body(70000))]); expect(r.map(x => x.status).sort()).toEqual([201, 422]); const rows = await Payment.find({ status: 'valid' }).lean(); expect(rows.reduce((n, p) => n + p.amount, 0)).toBe(70000); });
+test('concurrent first payments admit exactly once', async () => { const s = await setup(); const r = await Promise.all([pay(s, body(20000)), pay(s, body(20000))]); expect(r.map(x => x.status)).toEqual([201, 201]); expect(r.filter(x => x.body.data.admitted)).toHaveLength(1); const f = await Fee.findById(s.fee.id).lean(); expect(f.admittedAt).toBeTruthy(); expect(f.admissionForm.snapshot.fee.paidOnAdmission).toBe(40000); expect(await Payment.countDocuments()).toBe(2); });
+test('discount approval races with payment without negative pending', async () => { const s = await setup(); await makePayment(s.fee); await Fee.updateOne({ _id: s.fee.id }, { admittedAt: '2026-12-17', discount: { amount: 80000, reason: 'x', status: 'pending', requestedBy: s.staff.id } }); await Promise.all([request(app).post(`${s.url}/discount/approve`).set(authHeader(s.owner)), pay(s, body(40000))]); const r = await request(app).get(s.url).set(authHeader(s.owner)); expect(r.body.data.enrolment.summary.pending).toBeGreaterThanOrEqual(0); expect(r.body.data.enrolment.summary.paid).toBeLessThanOrEqual(r.body.data.enrolment.summary.payable); });
+test('concurrent double click', async () => { const s = await setup(); const b = body(40000); const r = await Promise.all([pay(s, b), pay(s, b)]); expect(r.map(x => x.status).sort()).toEqual([201, 409]); expect(await Payment.countDocuments()).toBe(1); });
