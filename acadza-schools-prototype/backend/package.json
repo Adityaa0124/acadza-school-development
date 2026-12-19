@@ -1,0 +1,42 @@
+{
+  "name": "acadza-schools-backend",
+  "version": "1.0.0",
+  "description": "Acadza school app with the coaching module (one Express app)",
+  "main": "app.js",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "test": "jest",
+    "create-owner": "node coaching/scripts/create-owner.js",
+    "seed:demo": "node coaching/scripts/seed-demo.js",
+    "db": "node coaching/scripts/dev-db.js",
+    "verify:school": "node scripts/verify-school-collections.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@expo-google-fonts/noto-sans-devanagari": "0.4.2",
+    "bcryptjs": "3.0.3",
+    "cors": "2.8.6",
+    "dejavu-fonts-ttf": "2.37.3",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
+    "helmet": "9.0.0",
+    "jsonwebtoken": "9.0.3",
+    "mongoose": "9.13.6",
+    "multer": "2.5.0",
+    "pdfkit": "0.20.2",
+    "shortid": "^2.2.16",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "fontkit": "2.0.4",
+    "jest": "30.5.2",
+    "mongodb-memory-server": "12.0.0",
+    "nodemon": "3.1.14",
+    "supertest": "7.3.2"
+  }
+}
